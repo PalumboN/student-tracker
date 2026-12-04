@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión Académica — Seguimiento de Cursada</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Barra de Navegación Superior -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+            <!-- Icono Birrete Académico -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path d="M12 14l9-5-9-5-9 5 9 5z" />
+              <path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Algoritmos y Estructuras de Datos</h1>
+              <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Comisión K2042
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500">2° Cuatrimestre 2026 • Cátedra Ing. M. Fernández</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 self-start sm:self-auto">
+          <div class="text-right hidden sm:block">
+            <p class="text-xs font-medium text-slate-700">Prof. Martín Fernández</p>
+            <p class="text-[11px] text-slate-400">Adjunto a cargo</p>
+          </div>
+          <div class="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center text-xs font-semibold">
+            MF
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- 1. Panel Superior con KPIs Resumen -->
+    <section aria-label="Resumen de métricas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Total Estudiantes -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Estudiantes</p>
+          <p id="kpi-total" class="text-3xl font-bold text-slate-900 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">Inscriptos activos en acta</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-100 text-slate-600">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 2: Al día / Regularizados -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Al Día / Regularizados</p>
+          <p id="kpi-aldia" class="text-3xl font-bold text-slate-900 mt-1">0</p>
+          <p id="kpi-aldia-pct" class="text-xs text-emerald-600 font-medium mt-1">0% de la cursada</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 3: En riesgo / Recuperatorio -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-amber-600">En Riesgo / Recuperatorio</p>
+          <p id="kpi-riesgo" class="text-3xl font-bold text-slate-900 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">Requieren instancia recuperatoria</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 text-amber-600">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 4: Pendientes de corrección -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-sky-600">Pendientes de Corrección</p>
+          <p id="kpi-pendientes" class="text-3xl font-bold text-slate-900 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">Entregas sin calificar aún</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-sky-50 text-sky-600">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Barra de Controles: Filtros Rápidos y Buscador -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Filtros rápidos por estado -->
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros por estado académico">
+          <button type="button" data-filter="todos" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm">
+            Todos <span id="count-todos" class="ml-1 opacity-80">(0)</span>
+          </button>
+          <button type="button" data-filter="al-dia" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+            Al día <span id="count-al-dia" class="ml-1 opacity-75">(0)</span>
+          </button>
+          <button type="button" data-filter="en-riesgo" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+            En riesgo <span id="count-en-riesgo" class="ml-1 opacity-75">(0)</span>
+          </button>
+          <button type="button" data-filter="libre" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+            Libre / Desaprobado <span id="count-libre" class="ml-1 opacity-75">(0)</span>
+          </button>
+        </div>
+
+        <!-- Barra de búsqueda -->
+        <div class="relative w-full lg:w-80">
+          <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Buscar por apellido, nombre o legajo..."
+            class="w-full pl-10 pr-9 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all"
+          />
+          <button
+            type="button"
+            id="clear-search"
+            title="Limpiar búsqueda"
+            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Leyenda de referencias visuales -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500">
+        <span class="font-semibold text-slate-600">Referencias:</span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Aprobado (≥ 6)
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Entregado / Pendiente
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Recuperatorio
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Desaprobado
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span> No entregado
+        </span>
+      </div>
+    </section>
+
+    <!-- 3. Tabla Principal Interactiva de Estudiantes -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-3.5 px-4">Estudiante / Legajo</th>
+              <th class="py-3.5 px-3 text-center">Asistencia</th>
+              <th class="py-3.5 px-3 text-center">TP 1</th>
+              <th class="py-3.5 px-3 text-center">TP 2</th>
+              <th class="py-3.5 px-3 text-center">Parcial 1</th>
+              <th class="py-3.5 px-3 text-center">TP 3</th>
+              <th class="py-3.5 px-3 text-center">Parcial 2</th>
+              <th class="py-3.5 px-4">Condición</th>
+              <th class="py-3.5 px-4 text-right">Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="students-table-body" class="divide-y divide-slate-100 text-sm">
+            <!-- Filas generadas dinámicamente por JavaScript -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Estado vacío cuando no hay coincidencias -->
+      <div id="empty-state" class="hidden py-12 px-4 text-center">
+        <div class="mx-auto w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-semibold text-slate-900">No se encontraron estudiantes</h3>
+        <p class="text-xs text-slate-500 mt-1">Probá ajustando los filtros o el término de búsqueda por nombre o legajo.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 5. Panel Lateral Deslizable (Drawer) de Detalle y Edición -->
+  <div id="drawer-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden transition-opacity opacity-0"></div>
+
+  <aside
+    id="student-drawer"
+    aria-labelledby="drawer-student-name"
+    class="fixed top-0 right-0 h-full w-full max-w-lg bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col border-l border-slate-200"
+  >
+    <!-- Cabecera del Drawer -->
+    <div class="px-6 py-5 border-b border-slate-200 flex items-start justify-between bg-slate-50/70">
+      <div class="flex items-center gap-3.5">
+        <div id="drawer-avatar" class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-sm">
+          AB
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="drawer-student-name" class="text-lg font-bold text-slate-900">Nombre Estudiante</h2>
+            <span id="drawer-condition-badge"></span>
+          </div>
+          <p id="drawer-student-meta" class="text-xs text-slate-500 mt-0.5">Legajo: 000.000-0 • correo@frba.utn.edu.ar</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        id="close-drawer-btn"
+        aria-label="Cerrar panel"
+        class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Cuerpo Scrolleable del Drawer -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+
+      <!-- Resumen rápido de asistencia y promedio -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Asistencia a clase</span>
+            <span id="drawer-attendance-pct" class="text-sm font-bold text-slate-900">85%</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-2 mt-2 overflow-hidden">
+            <div id="drawer-attendance-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 85%"></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">Mínimo requerido: 75%</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-xs font-medium text-slate-500">Promedio Parciales/TPs</span>
+          <p id="drawer-avg-grade" class="text-xl font-bold text-slate-900 mt-1">—</p>
+          <p class="text-[11px] text-slate-400 mt-1">Sobre instancias calificadas</p>
+        </div>
+      </div>
+
+      <!-- Instancias Evaluativas Editables -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-900">Instancias Evaluativas</h3>
+          <span class="text-[11px] text-slate-400">Editá estado o nota en tiempo real</span>
+        </div>
+
+        <div id="drawer-assessments-list" class="space-y-3">
+          <!-- Tarjetas de cada TP / Parcial generadas dinámicamente -->
+        </div>
+      </div>
+
+      <!-- Observaciones generales del docente -->
+      <div>
+        <label for="drawer-notes" class="block text-sm font-bold text-slate-900 mb-1.5">
+          Observaciones de Seguimiento Docente
+        </label>
+        <textarea
+          id="drawer-notes"
+          rows="3"
+          placeholder="Anotaciones privadas de cátedra sobre el desempeño del estudiante..."
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+        ></textarea>
+      </div>
+    </div>
+
+    <!-- Pie del Drawer con Acción de Guardado -->
+    <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+      <span id="save-feedback" class="text-xs font-medium text-emerald-600 opacity-0 transition-opacity duration-300">
+        ✓ Cambios guardados en acta
+      </span>
+      <div class="flex items-center gap-2 ml-auto">
+        <button
+          type="button"
+          id="cancel-drawer-btn"
+          class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200/70 transition-colors"
+        >
+          Cerrar
+        </button>
+        <button
+          type="button"
+          id="save-drawer-btn"
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition-colors"
+        >
+          Guardar Cambios
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast de Notificación Flotante -->
+  <div
+    id="toast-notification"
+    class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium"
+  >
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-message">Actualización guardada</span>
+  </div>
+
+  <script>
+    /**
+     * Datos iniciales realistas en español argentino.
+     * Estados posibles por instancia evaluativa:
+     * - 'aprobado': Aprobado (requiere nota >= 6)
+     * - 'pendiente': Entregado / Pendiente de corrección
+     * - 'recuperatorio': Debe rendir recuperatorio
+     * - 'desaprobado': Desaprobado sin instancia o bochado
+     * - 'no_entregado': No entregado / Ausente
+     */
+    const STUDENTS_DATA = [
+      {
+        id: 1,
+        legajo: '174.892-3',
+        apellido: 'Gómez',
+        nombre: 'Valentina Sofía',
+        email: 'vgomez@frba.utn.edu.ar',
+        asistencia: 92,
+        observaciones: 'Excelente participación en clase y entregas puntuales. Candidata a promoción directa.',
+        instancias: {
+          tp1: { label: 'TP 1: Listas y Punteros', estado: 'aprobado', nota: 9, fecha: '12/09/2026', feedback: 'Código muy prolijo y sin fugas de memoria.' },
+          tp2: { label: 'TP 2: Árboles Binarios', estado: 'aprobado', nota: 8, fecha: '03/10/2026', feedback: 'Buena implementación de recorridos.' },
+          parcial1: { label: 'Parcial 1: Estructuras Lineales', estado: 'aprobado', nota: 9, fecha: '17/10/2026', feedback: 'Resolución óptima en complejidad temporal.' },
+          tp3: { label: 'TP 3: Grafos y Dijkstra', estado: 'aprobado', nota: 10, fecha: '14/11/2026', feedback: 'Trabajo destacado.' },
+          parcial2: { label: 'Parcial 2: Estructuras No Lineales', estado: 'aprobado', nota: 8, fecha: '28/11/2026', feedback: 'Promociona la materia.' },
+        }
+      },
+      {
+        id: 2,
+        legajo: '176.104-8',
+        apellido: 'Rodríguez',
+        nombre: 'Mateo Joaquín',
+        email: 'mrodriguez@frba.utn.edu.ar',
+        asistencia: 80,
+        observaciones: 'Tuvo dificultades en el primer parcial pero viene remontando con los TPs.',
+        instancias: {
+          tp1: { label: 'TP 1: Listas y Punteros', estado: 'aprobado', nota: 7, fecha: '13/09/2026', feedback: 'Cumple con todos los casos de prueba.' },
+          tp2: { label: 'TP 2: Árboles Binarios', estado: 'aprobado', nota: 7, fecha: '04/10/2026', feedback: 'Correcto.' },
+          parcial1: { label: 'Parcial 1: Estructuras Lineales', estado: 'recuperatorio', nota: 4, fecha: '17/10/2026', feedback: 'Errores en manejo de punteros dobles. Rinde Recup. 1.' },
+          tp3: { label: 'TP 3: Grafos y Dijkstra', estado: 'pendiente', nota: null, fecha: '15/11/2026', feedback: 'Subido al campus, pendiente de revisión.' },
+          parcial2: { label: 'Parcial 2: Estructuras No Lineales', estado: 'aprobado', nota: 6, fecha: '28/11/2026', feedback: 'Aprobado justo en el ejercicio de hashing.' },
+        }
+      },
+      {
+        id: 3,
+        legajo: '171.445-1',
+        apellido: 'Fernández',
+        nombre: 'Lucía Belén',
+        email: 'lfernandez@frba.utn.edu.ar',
+        asistencia: 88,
+        observaciones: 'Buen ritmo de cursada. Falta corregir su última entrega del TP 3.',
+        instancias: {
+          tp1: { label: 'TP 1: Listas y Punteros', estado: 'aprobado', nota: 8, fecha: '12/09/2026', feedback: 'Muy bien estructurado.' },
+          tp2: { label: 'TP 2: Árboles Binarios', estado: 'aprobado', nota: 9, fecha: '02/10/2026', feedback: 'Excelente documentación.' },
+          parcial1: { label: 'Parcial 1: Estructuras Lineales', estado: 'aprobado', nota: 7, fecha: '17/10/2026', feedback: 'Bien resuelto.' },
+          tp3: { label: 'TP 3: Grafos y Dijkstra', estado: 'pendiente', nota: null, fecha: '14/11/2026', feedback: 'Entregado en término.' },
+          parcial2: { label: 'Parcial 2: Estructuras No Lineales', estado: 'aprobado', nota: 8, fecha: '28/11/2026', feedback: 'Muy buen desempeño.' },
+        }
+      },
+      {
+        id: 4,
+        legajo: '169.330-9',
+        apellido: 'Pereyra',
+        nombre: 'Santiago Nicolás',
+        email: 'spereyra@frba.utn.edu.ar',
+        asistencia: 62,
+        observaciones: 'Inasistencias reiteradas y abandono de entregas tras el primer parcial.',
+        instancias: {
+          tp1: { label: 'TP 1: Listas y Punteros', estado: 'aprobado', nota: 6, fecha: '14/09/2026', feedback: 'Entregado con demora.' },
+          tp2: { label: 'TP 2: Árboles Binarios', estado: 'no_entregado', nota: null, fecha: '—', feedback: 'No presentó entrega.' },
+          parcial1: { label: 'Parcial 1: Estructuras Lineales', estado: 'desaprobado', nota: 2, fecha: '17/10/2026', feedback: 'Incompleto.' },
+          tp3: { label: 'TP 3: Grafos y Dijkstra', estado: 'no_entregado', nota: null, fecha: '—', feedback: 'Sin entrega.' },
+          parcial2: { label: 'Parcial 2: Estructuras No Lineales', estado: 'no_entregado', nota: null, fecha: '—', feedback: 'Ausente.' },
+        }
+      },
+      {
+        id: 5,
+        legajo: '175.612-0',
+        apellido: 'Martínez',
+        nombre: 'Camila Agostina',
+        email: 'cmartinez@frba.utn.edu.ar',
+        asistencia: 96,
+        observaciones: 'Asistencia casi perfecta. Muy dedicada en las clases prácticas.',
+        instancias: {
+          tp1: { label: 'TP 1: Listas y Punteros', estado: 'aprobado', nota: 8, fecha: '12/09/2026', feedback: 'Correcto.' },
+          tp2: { label: 'TP 2: Árboles Binarios', estado: 'aprobado', nota: 8, fecha: '03/10/2026', feedback: 'Muy buen manejo de recursividad.' },
+          parcial1: { label: 'Parcial 1: Estructuras Lineales', estado: 'aprobado', nota: 8, fecha: '17/10/2026', feedback: 'Sin observaciones.' },
+          tp3: { label: 'TP 3: Grafos y Dijkstra', estado: 'aprobado', nota: 9, fecha: '13/11/2026', feedback: 'Excelente análisis de complejidad.' },
+          parcial2: { label: 'Parcial 2: Estructuras No Lineales', estado: 'pendiente', nota: null, fecha: '28/11/2026', feedback: 'Examen entregado, en corrección.' },
+        }
+      },
+      {
+        id: 6,
+        legajo: '173.980-4',
+        apellido: 'López',
+        nombre: 'Tomás Ezequiel',
+        email: 'tlopez@frba.utn.edu.ar',
+        asistencia: 76,
+        observaciones: 'Al límite con la asistencia (76%). Debe aprobar recuperatorio del 2° parcial.',
+        instancias: {
+          tp1: { label: 'TP 1: Listas y Punteros', estado: 'aprobado', nota: 6, fecha: '12/09/2026', feedback: 'Aprobado con lo justo.' },
+          tp2: { label: 'TP 2: Árboles Binarios', estado: 'recuperatorio', nota: 4, fecha: '05/10/2026', feedback: 'Falta balanceo AVL. Debe reentregar.' },
+          parcial1: { label: 'Parcial 1: Estructuras Lineales', estado: 'aprobado', nota: 6, fecha: '17/10/2026', feedback: 'Aprobado.' },
+          tp3: { label: 'TP 3: Grafos y Dijkstra', estado: 'aprobado', nota: 7, fecha: '14/11/2026', feedback: 'Buena mejora respecto al TP2.' },
+          parcial2: { label: 'Parcial 2: Estructuras No Lineales', estado: 'recuperatorio', nota: 4, fecha: '28/11/2026', feedback: 'Pasa a instancia de recuperatorio.' },
+        }
+      },
+      {
+        id: 7,
+        legajo: '177.209-6',
+        apellido: 'Álvarez',
+        nombre: 'Julieta Rocío',
+        email: 'jalvarez@frba.utn.edu.ar',
+        asistencia: 84,
+        observaciones: 'Trabaja en equipo con Gómez. Buen rendimiento general.',
+        instancias: {
+          tp1: { label: 'TP 1: Listas y Punteros', estado: 'aprobado', nota: 9, fecha: '12/09/2026', feedback: 'Excelente.' },
+          tp2: { label: 'TP 2: Árboles Binarios', estado: 'aprobado', nota: 8, fecha: '03/10/2026', feedback: 'Muy bien.' },
+          parcial1: { label: 'Parcial 1: Estructuras Lineales', estado: 'aprobado', nota: 7, fecha: '17/10/2026', feedback: 'Correcto.' },
+          tp3: { label: 'TP 3: Grafos y Dijkstra', estado: 'aprobado', nota: 10, fecha: '14/11/2026', feedback: 'Impecable.' },
+          parcial2: { label: 'Parcial 2: Estructuras No Lineales', estado: 'aprobado', nota: 7, fecha: '28/11/2026', feedback: 'Regulariza sin problemas.' },
+        }
+      },
+      {
+        id: 8,
+        legajo: '170.511-2',
+        apellido: 'Sosa',
+        nombre: 'Facundo Gabriel',
+        email: 'fsosa@frba.utn.edu.ar',
+        asistencia: 78,
+        observaciones: 'Desaprobó ambos parciales. Queda en condición libre por rendimiento académico.',
+        instancias: {
+          tp1: { label: 'TP 1: Listas y Punteros', estado: 'aprobado', nota: 6, fecha: '13/09/2026', feedback: 'Aprobado.' },
+          tp2: { label: 'TP 2: Árboles Binarios', estado: 'desaprobado', nota: 3, fecha: '05/10/2026', feedback: 'No compila en Linux.' },
+          parcial1: { label: 'Parcial 1: Estructuras Lineales', estado: 'desaprobado', nota: 3, fecha: '17/10/2026', feedback: 'Insuficiente.' },
+          tp3: { label: 'TP 3: Grafos y Dijkstra', estado: 'no_entregado', nota: null, fecha: '—', feedback: 'No entregado.' },
+          parcial2: { label: 'Parcial 2: Estructuras No Lineales', estado: 'desaprobado', nota: 2, fecha: '28/11/2026', feedback: 'No alcanza objetivos mínimos.' },
+        }
+      }
+    ];
+
+    // Estado global de la aplicación
+    let state = {
+      students: JSON.parse(JSON.stringify(STUDENTS_DATA)),
+      filter: 'todos',
+      searchQuery: '',
+      selectedStudentId: null,
+    };
+
+    // Referencias a elementos del DOM
+    const tableBody = document.getElementById('students-table-body');
+    const emptyState = document.getElementById('empty-state');
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('clear-search');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+
+    // Referencias Drawer
+    const drawer = document.getElementById('student-drawer');
+    const drawerBackdrop = document.getElementById('drawer-backdrop');
+    const closeDrawerBtn = document.getElementById('close-drawer-btn');
+    const cancelDrawerBtn = document.getElementById('cancel-drawer-btn');
+    const saveDrawerBtn = document.getElementById('save-drawer-btn');
+    const drawerAssessmentsList = document.getElementById('drawer-assessments-list');
+    const drawerNotesInput = document.getElementById('drawer-notes');
+    const saveFeedback = document.getElementById('save-feedback');
+
+    /**
+     * Determina la condición académica general de un estudiante a partir de su asistencia e instancias.
+     * Retorna: { key: 'al-dia' | 'en-riesgo' | 'libre', label: string, badgeClass: string }
+     */
+    function computeAcademicCondition(student) {
+      const items = Object.values(student.instancias);
+      const hasDesaprobado = items.some((i) => i.estado === 'desaprobado');
+      const noEntregadosCount = items.filter((i) => i.estado === 'no_entregado').length;
+      const hasRecuperatorio = items.some((i) => i.estado === 'recuperatorio');
+
+      // Libre / Desaprobado: asistencia < 75% o desaprobados firmes o >= 2 no entregados
+      if (student.asistencia < 75 || hasDesaprobado || noEntregadosCount >= 2) {
+        return {
+          key: 'libre',
+          label: 'Libre / Desaprobado',
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200 ring-rose-600/10',
+        };
+      }
+
+      // En riesgo: tiene algún recuperatorio o 1 entrega faltante o asistencia justa (75-79%)
+      if (hasRecuperatorio || noEntregadosCount === 1 || student.asistencia < 80) {
+        return {
+          key: 'en-riesgo',
+          label: 'En riesgo',
+          badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 ring-amber-600/10',
+        };
+      }
+
+      // Al día / Regularizado
+      return {
+        key: 'al-dia',
+        label: 'Al día',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-600/10',
+      };
+    }
+
+    /**
+     * Renderiza el badge visual para cada TP o Parcial en la tabla.
+     */
+    function renderAssessmentBadge(instancia) {
+      switch (instancia.estado) {
+        case 'aprobado':
+          return `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+              <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              ${instancia.nota !== null ? instancia.nota : 'Aprob.'}
+            </span>
+          `;
+        case 'pendiente':
+          return `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200/80" title="Entregado — Pendiente de corrección">
+              <span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
+              Pendiente
+            </span>
+          `;
+        case 'recuperatorio':
+          return `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80" title="Instancia recuperatoria">
+              Recup.${instancia.nota !== null ? ` (${instancia.nota})` : ''}
+            </span>
+          `;
+        case 'desaprobado':
+          return `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80">
+              Desap.${instancia.nota !== null ? ` (${instancia.nota})` : ''}
+            </span>
+          `;
+        case 'no_entregado':
+        default:
+          return `
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-400 border border-slate-200/60">
+              —
+            </span>
+          `;
+      }
+    }
+
+    /**
+     * Actualiza los KPIs superiores y los contadores de los botones de filtro.
+     */
+    function updateKPIsAndCounts() {
+      const total = state.students.length;
+      let alDiaCount = 0;
+      let riesgoCount = 0;
+      let libreCount = 0;
+      let pendientesCorreccionCount = 0;
+
+      state.students.forEach((student) => {
+        const cond = computeAcademicCondition(student);
+        if (cond.key === 'al-dia') alDiaCount++;
+        else if (cond.key === 'en-riesgo') riesgoCount++;
+        else if (cond.key === 'libre') libreCount++;
+
+        Object.values(student.instancias).forEach((inst) => {
+          if (inst.estado === 'pendiente') {
+            pendientesCorreccionCount++;
+          }
+        });
+      });
+
+      // KPIs principales
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-aldia').textContent = alDiaCount;
+      const pct = total > 0 ? Math.round((alDiaCount / total) * 100) : 0;
+      document.getElementById('kpi-aldia-pct').textContent = `${pct}% de la cursada`;
+      document.getElementById('kpi-riesgo').textContent = riesgoCount;
+      document.getElementById('kpi-pendientes').textContent = pendientesCorreccionCount;
+
+      // Contadores en filtros
+      document.getElementById('count-todos').textContent = `(${total})`;
+      document.getElementById('count-al-dia').textContent = `(${alDiaCount})`;
+      document.getElementById('count-en-riesgo').textContent = `(${riesgoCount})`;
+      document.getElementById('count-libre').textContent = `(${libreCount})`;
+    }
+
+    /**
+     * Renderiza la tabla filtrada de estudiantes.
+     */
+    function renderTable() {
+      const query = state.searchQuery.trim().toLowerCase();
+
+      const filteredStudents = state.students.filter((student) => {
+        const condition = computeAcademicCondition(student);
+        const matchesFilter = state.filter === 'todos' || condition.key === state.filter;
+
+        const fullName = `${student.apellido} ${student.nombre}`.toLowerCase();
+        const reverseName = `${student.nombre} ${student.apellido}`.toLowerCase();
+        const matchesQuery =
+          !query ||
+          fullName.includes(query) ||
+          reverseName.includes(query) ||
+          student.legajo.toLowerCase().includes(query);
+
+        return matchesFilter && matchesQuery;
+      });
+
+      if (filteredStudents.length === 0) {
+        tableBody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      tableBody.innerHTML = filteredStudents
+        .map((student) => {
+          const cond = computeAcademicCondition(student);
+          const initials = `${student.nombre[0]}${student.apellido[0]}`.toUpperCase();
+          const attendanceColor =
+            student.asistencia >= 80
+              ? 'text-emerald-700 bg-emerald-50'
+              : student.asistencia >= 75
+              ? 'text-amber-700 bg-amber-50'
+              : 'text-rose-700 bg-rose-50';
+
+          return `
+            <tr
+              data-student-id="${student.id}"
+              class="student-row group hover:bg-indigo-50/40 transition-colors cursor-pointer"
+            >
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 group-hover:bg-indigo-600 group-hover:text-white transition-colors flex items-center justify-center text-xs font-bold shrink-0">
+                    ${initials}
+                  </div>
+                  <div>
+                    <p class="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">
+                      ${student.apellido}, ${student.nombre}
+                    </p>
+                    <p class="text-xs text-slate-400 font-mono">Leg. ${student.legajo}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3.5 px-3 text-center">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${attendanceColor}">
+                  ${student.asistencia}%
+                </span>
+              </td>
+              <td class="py-3.5 px-3 text-center">${renderAssessmentBadge(student.instancias.tp1)}</td>
+              <td class="py-3.5 px-3 text-center">${renderAssessmentBadge(student.instancias.tp2)}</td>
+              <td class="py-3.5 px-3 text-center">${renderAssessmentBadge(student.instancias.parcial1)}</td>
+              <td class="py-3.5 px-3 text-center">${renderAssessmentBadge(student.instancias.tp3)}</td>
+              <td class="py-3.5 px-3 text-center">${renderAssessmentBadge(student.instancias.parcial2)}</td>
+              <td class="py-3.5 px-4">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${cond.badgeClass}">
+                  ${cond.label}
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-right">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-600 hover:bg-indigo-100/70 transition-colors"
+                >
+                  Gestionar
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Abre el panel lateral deslizable (drawer) con los datos del estudiante seleccionado.
+     */
+    function openStudentDrawer(studentId) {
+      const student = state.students.find((s) => s.id === studentId);
+      if (!student) return;
+
+      state.selectedStudentId = studentId;
+      saveFeedback.classList.add('opacity-0');
+
+      // Cabecera del Drawer
+      const initials = `${student.nombre[0]}${student.apellido[0]}`.toUpperCase();
+      document.getElementById('drawer-avatar').textContent = initials;
+      document.getElementById('drawer-student-name').textContent = `${student.apellido}, ${student.nombre}`;
+      document.getElementById('drawer-student-meta').textContent = `Legajo: ${student.legajo} • ${student.email}`;
+
+      updateDrawerSummary(student);
+
+      // Renderizar cada instancia evaluativa con controles interactivos
+      const keys = Object.keys(student.instancias);
+      drawerAssessmentsList.innerHTML = keys
+        .map((key) => {
+          const item = student.instancias[key];
+          const isGradeDisabled = item.estado === 'pendiente' || item.estado === 'no_entregado';
+
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white shadow-sm space-y-3" data-instance-key="${key}">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-semibold text-slate-900">${item.label}</h4>
+                  <p class="text-xs text-slate-400">Última actividad: ${item.fecha}</p>
+                </div>
+                <div class="shrink-0">
+                  ${renderAssessmentBadge(item)}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">Estado de evaluación</label>
+                  <select
+                    data-key="${key}"
+                    class="instance-status-select w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="aprobado" ${item.estado === 'aprobado' ? 'selected' : ''}>Aprobado</option>
+                    <option value="pendiente" ${item.estado === 'pendiente' ? 'selected' : ''}>Entregado / Pendiente</option>
+                    <option value="recuperatorio" ${item.estado === 'recuperatorio' ? 'selected' : ''}>Recuperatorio</option>
+                    <option value="desaprobado" ${item.estado === 'desaprobado' ? 'selected' : ''}>Desaprobado</option>
+                    <option value="no_entregado" ${item.estado === 'no_entregado' ? 'selected' : ''}>No entregado</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">Nota (1-10)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="10"
+                    step="1"
+                    data-key="${key}"
+                    value="${item.nota !== null ? item.nota : ''}"
+                    placeholder="${isGradeDisabled ? '—' : 'Nota'}"
+                    ${isGradeDisabled ? 'disabled' : ''}
+                    class="instance-grade-input w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <input
+                  type="text"
+                  data-key="${key}"
+                  value="${item.feedback || ''}"
+                  placeholder="Devolución o comentario sobre esta entrega..."
+                  class="instance-feedback-input w-full rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-600 placeholder-slate-400 focus:bg-white focus:border-slate-200 focus:outline-none"
+                />
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      drawerNotesInput.value = student.observaciones || '';
+
+      // Mostrar Drawer con animación
+      drawerBackdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        drawerBackdrop.classList.remove('opacity-0');
+        drawer.classList.remove('translate-x-full');
+      });
+    }
+
+    /**
+     * Actualiza la barra de asistencia, promedio y badge de condición dentro del Drawer.
+     */
+    function updateDrawerSummary(student) {
+      const cond = computeAcademicCondition(student);
+      document.getElementById('drawer-condition-badge').innerHTML = `
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cond.badgeClass}">
+          ${cond.label}
+        </span>
+      `;
+
+      // Asistencia
+      document.getElementById('drawer-attendance-pct').textContent = `${student.asistencia}%`;
+      const bar = document.getElementById('drawer-attendance-bar');
+      bar.style.width = `${student.asistencia}%`;
+      bar.className = `h-2 rounded-full transition-all duration-300 ${
+        student.asistencia >= 80 ? 'bg-emerald-500' : student.asistencia >= 75 ? 'bg-amber-500' : 'bg-rose-500'
+      }`;
+
+      // Promedio numérico
+      const grades = Object.values(student.instancias)
+        .map((i) => i.nota)
+        .filter((n) => typeof n === 'number' && !isNaN(n));
+
+      const avgEl = document.getElementById('drawer-avg-grade');
+      if (grades.length > 0) {
+        const avg = (grades.reduce((acc, val) => acc + val, 0) / grades.length).toFixed(2);
+        avgEl.textContent = avg;
+      } else {
+        avgEl.textContent = 'Sin notas';
+      }
+    }
+
+    /**
+     * Cierra el Drawer lateral.
+     */
+    function closeStudentDrawer() {
+      drawer.classList.add('translate-x-full');
+      drawerBackdrop.classList.add('opacity-0');
+      setTimeout(() => {
+        drawerBackdrop.classList.add('hidden');
+        state.selectedStudentId = null;
+      }, 300);
+    }
+
+    /**
+     * Aplica en tiempo real los cambios realizados en el Drawer al estado global y actualiza toda la UI.
+     */
+    function syncDrawerChanges(showToast = false) {
+      const student = state.students.find((s) => s.id === state.selectedStudentId);
+      if (!student) return;
+
+      // Leer estado, nota y feedback de cada tarjeta en el drawer
+      const cards = drawerAssessmentsList.querySelectorAll('[data-instance-key]');
+      cards.forEach((card) => {
+        const key = card.getAttribute('data-instance-key');
+        const statusSelect = card.querySelector('.instance-status-select');
+        const gradeInput = card.querySelector('.instance-grade-input');
+        const feedbackInput = card.querySelector('.instance-feedback-input');
+
+        const newStatus = statusSelect.value;
+        student.instancias[key].estado = newStatus;
+
+        if (newStatus === 'pendiente' || newStatus === 'no_entregado') {
+          gradeInput.disabled = true;
+          gradeInput.value = '';
+          gradeInput.placeholder = '—';
+          student.instancias[key].nota = null;
+        } else {
+          gradeInput.disabled = false;
+          gradeInput.placeholder = 'Nota';
+          const parsedGrade = parseInt(gradeInput.value, 10);
+          if (!isNaN(parsedGrade) && parsedGrade >= 1 && parsedGrade <= 10) {
+            student.instancias[key].nota = parsedGrade;
+          } else if (newStatus === 'aprobado' && gradeInput.value === '') {
+            // Sugerir nota mínima de aprobación si pasa a aprobado sin número
+            student.instancias[key].nota = 6;
+            gradeInput.value = 6;
+          } else {
+            student.instancias[key].nota = null;
+          }
+        }
+
+        // Actualizar fecha si estaba sin entregar y ahora tiene estado activo
+        if (student.instancias[key].fecha === '—' && newStatus !== 'no_entregado') {
+          student.instancias[key].fecha = '04/12/2026';
+        }
+
+        student.instancias[key].feedback = feedbackInput.value;
+
+        // Actualizar badge superior de la tarjeta dentro del drawer
+        const badgeContainer = card.querySelector('.shrink-0');
+        if (badgeContainer) {
+          badgeContainer.innerHTML = renderAssessmentBadge(student.instancias[key]);
+        }
+      });
+
+      student.observaciones = drawerNotesInput.value;
+
+      // Refrescar resumen del drawer, tabla y KPIs
+      updateDrawerSummary(student);
+      updateKPIsAndCounts();
+      renderTable();
+
+      if (showToast) {
+        saveFeedback.classList.remove('opacity-0');
+        triggerToast(`Acta actualizada para ${student.apellido}, ${student.nombre}`);
+      }
+    }
+
+    /**
+     * Muestra una notificación temporal no intrusiva.
+     */
+    let toastTimeout;
+    function triggerToast(message) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-message').textContent = message;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    // --- Event Listeners ---
+
+    // Filtros rápidos
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.getAttribute('data-filter');
+
+        filterButtons.forEach((b) => {
+          b.classList.remove('bg-indigo-600', 'text-white', 'font-semibold', 'shadow-sm');
+          b.classList.add('bg-slate-100', 'text-slate-600', 'font-medium');
+        });
+        btn.classList.remove('bg-slate-100', 'text-slate-600', 'font-medium');
+        btn.classList.add('bg-indigo-600', 'text-white', 'font-semibold', 'shadow-sm');
+
+        renderTable();
+      });
+    });
+
+    // Búsqueda por nombre o legajo
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+      renderTable();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      searchInput.focus();
+      renderTable();
+    });
+
+    // Clic en fila de estudiante para abrir drawer
+    tableBody.addEventListener('click', (e) => {
+      const row = e.target.closest('.student-row');
+      if (row) {
+        const id = parseInt(row.getAttribute('data-student-id'), 10);
+        openStudentDrawer(id);
+      }
+    });
+
+    // Edición en vivo dentro del drawer
+    drawerAssessmentsList.addEventListener('change', (e) => {
+      if (e.target.classList.contains('instance-status-select') || e.target.classList.contains('instance-grade-input')) {
+        syncDrawerChanges(false);
+      }
+    });
+
+    drawerAssessmentsList.addEventListener('input', (e) => {
+      if (e.target.classList.contains('instance-grade-input') || e.target.classList.contains('instance-feedback-input')) {
+        syncDrawerChanges(false);
+      }
+    });
+
+    // Botones del Drawer
+    closeDrawerBtn.addEventListener('click', closeStudentDrawer);
+    cancelDrawerBtn.addEventListener('click', closeStudentDrawer);
+    drawerBackdrop.addEventListener('click', closeStudentDrawer);
+
+    saveDrawerBtn.addEventListener('click', () => {
+      syncDrawerChanges(true);
+    });
+
+    // Cerrar drawer con tecla Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.selectedStudentId !== null) {
+        closeStudentDrawer();
+      }
+    });
+
+    // Inicialización al cargar
+    updateKPIsAndCounts();
+    renderTable();
+  </script>
+</body>
+</html>

@@ -1,7 +1,6 @@
 {
   "name": "aula-tracker",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"npm:server\" \"npm:client\"",

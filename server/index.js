@@ -11,20 +11,29 @@ const dataFile = path.join(dataDirectory, 'students.json');
 const buildDirectory = path.join(root, '..', 'dist');
 
 const initialStudents = [
-  { id: 's-101', name: 'Lucía Fernández', email: 'lucia.fernandez@alumnos.edu', course: 'Matemáticas', attendance: 96, grade: 9.2, status: 'Activo' },
-  { id: 's-102', name: 'Mateo Ruiz', email: 'mateo.ruiz@alumnos.edu', course: 'Ciencias', attendance: 72, grade: 6.1, status: 'En riesgo' },
-  { id: 's-103', name: 'Valentina López', email: 'valentina.lopez@alumnos.edu', course: 'Historia', attendance: 91, grade: 8.7, status: 'Activo' },
-  { id: 's-104', name: 'Nicolás Torres', email: 'nicolas.torres@alumnos.edu', course: 'Matemáticas', attendance: 84, grade: 7.4, status: 'En riesgo' },
-  { id: 's-105', name: 'Camila Sánchez', email: 'camila.sanchez@alumnos.edu', course: 'Literatura', attendance: 98, grade: 9.6, status: 'Activo' },
-  { id: 's-106', name: 'Santiago Díaz', email: 'santiago.diaz@alumnos.edu', course: 'Ciencias', attendance: 89, grade: 8.1, status: 'Activo' },
-  { id: 's-107', name: 'Martina Castro', email: 'martina.castro@alumnos.edu', course: 'Historia', attendance: 67, grade: 5.8, status: 'En riesgo' },
-  { id: 's-108', name: 'Thiago Romero', email: 'thiago.romero@alumnos.edu', course: 'Literatura', attendance: 93, grade: 8.9, status: 'Activo' },
+  { id: 's-101', name: 'Lucía Fernández', email: 'lucia.fernandez@alumnos.edu', attendance: 96, grades: [{ label: 'TP1', grade: 9 }, { label: 'TP2', grade: 9 }, { label: 'Parcial 1', grade: 9.2 }], status: 'Activo' },
+  { id: 's-102', name: 'Mateo Ruiz', email: 'mateo.ruiz@alumnos.edu', attendance: 72, grades: [{ label: 'TP1', grade: 6.1 }], status: 'En riesgo' },
+  { id: 's-103', name: 'Valentina López', email: 'valentina.lopez@alumnos.edu', attendance: 91, grades: [{ label: 'TP1', grade: 8 }, { label: 'Parcial 1', grade: 8.7 }], status: 'Activo' },
+  { id: 's-104', name: 'Nicolás Torres', email: 'nicolas.torres@alumnos.edu', attendance: 84, grades: [{ label: 'TP1', grade: 7.4 }], status: 'En riesgo' },
+  { id: 's-105', name: 'Camila Sánchez', email: 'camila.sanchez@alumnos.edu', attendance: 98, grades: [{ label: 'TP1', grade: 9.6 }], status: 'Activo' },
+  { id: 's-106', name: 'Santiago Díaz', email: 'santiago.diaz@alumnos.edu', attendance: 89, grades: [{ label: 'TP1', grade: 8.1 }], status: 'Activo' },
+  { id: 's-107', name: 'Martina Castro', email: 'martina.castro@alumnos.edu', attendance: 67, grades: [{ label: 'Parcial 1', grade: 5.8 }], status: 'En riesgo' },
+  { id: 's-108', name: 'Thiago Romero', email: 'thiago.romero@alumnos.edu', attendance: 93, grades: [{ label: 'TP1', grade: 8.9 }], status: 'Activo' },
 ];
 
 async function loadStudents() {
   await mkdir(dataDirectory, { recursive: true });
   try {
-    return JSON.parse(await readFile(dataFile, 'utf8'));
+    const stored = JSON.parse(await readFile(dataFile, 'utf8'));
+    return stored.map((student) => {
+      const { course, grade, ...rest } = student;
+      const grades = Array.isArray(student.grades)
+        ? student.grades
+        : grade !== undefined
+          ? [{ label: 'Nota', grade: Number(grade) }]
+          : [];
+      return { ...rest, grades, status: calculateStatus(rest.attendance, grades) };
+    });
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
     await writeFile(dataFile, `${JSON.stringify(initialStudents, null, 2)}\n`);
@@ -40,30 +49,49 @@ async function saveStudents() {
 
 app.use(express.json());
 
+function normalizeGrades(grades) {
+  if (!Array.isArray(grades)) return null;
+  for (const item of grades) {
+    if (!item || typeof item.label !== 'string' || !item.label.trim()
+      || !Number.isFinite(Number(item.grade))
+      || Number(item.grade) < 0
+      || Number(item.grade) > 10) {
+      return null;
+    }
+  }
+  return grades.map((item) => ({ label: item.label.trim(), grade: Number(item.grade) }));
+}
+
+function calculateStatus(attendance, grades) {
+  const average = grades.length
+    ? grades.reduce((sum, item) => sum + item.grade, 0) / grades.length
+    : 0;
+  return attendance < 85 || (grades.length > 0 && average < 6) ? 'En riesgo' : 'Activo';
+}
+
 app.get('/api/students', (_request, response) => {
   response.json(students);
 });
 
 app.post('/api/students', async (request, response) => {
-  const { name, email, course, attendance = 100, grade = 0 } = request.body;
-  if (![name, email, course].every((value) => typeof value === 'string' && value.trim())) {
-    return response.status(400).json({ error: 'Nombre, correo y asignatura son obligatorios.' });
+  const { name, email, attendance = 100, grades = [] } = request.body;
+  if (![name, email].every((value) => typeof value === 'string' && value.trim())) {
+    return response.status(400).json({ error: 'Nombre y correo son obligatorios.' });
   }
-  if (!Number.isFinite(Number(attendance)) || Number(attendance) < 0 || Number(attendance) > 100
-    || !Number.isFinite(Number(grade)) || Number(grade) < 0 || Number(grade) > 10) {
-    return response.status(400).json({ error: 'La asistencia debe estar entre 0 y 100 y la nota entre 0 y 10.' });
+  if (!Number.isFinite(Number(attendance)) || Number(attendance) < 0 || Number(attendance) > 100) {
+    return response.status(400).json({ error: 'La asistencia debe estar entre 0 y 100.' });
   }
+  const normalizedGrades = normalizeGrades(grades);
+  if (!normalizedGrades) return response.status(400).json({ error: 'Cada nota necesita una etiqueta y un valor entre 0 y 10.' });
 
   const attendanceValue = Number(attendance);
-  const gradeValue = Number(grade);
   const student = {
     id: `s-${Date.now()}`,
     name: name.trim(),
     email: email.trim(),
-    course: course.trim(),
     attendance: attendanceValue,
-    grade: gradeValue,
-    status: attendanceValue < 85 || gradeValue < 6 ? 'En riesgo' : 'Activo',
+    grades: normalizedGrades,
+    status: calculateStatus(attendanceValue, normalizedGrades),
   };
   students = [student, ...students];
   await saveStudents();
@@ -74,12 +102,12 @@ app.patch('/api/students/:id', async (request, response) => {
   const index = students.findIndex((student) => student.id === request.params.id);
   if (index === -1) return response.status(404).json({ error: 'Estudiante no encontrado.' });
 
-  const { name, email, course, attendance, grade } = request.body;
+  const { name, email, attendance, grades } = request.body;
   const updates = {};
-  for (const [field, value] of Object.entries({ name, email, course })) {
+  for (const [field, value] of Object.entries({ name, email })) {
     if (value !== undefined) {
       if (typeof value !== 'string' || !value.trim()) {
-        return response.status(400).json({ error: 'Nombre, correo y asignatura no pueden estar vacíos.' });
+        return response.status(400).json({ error: 'Nombre y correo no pueden estar vacíos.' });
       }
       updates[field] = value.trim();
     }
@@ -90,14 +118,13 @@ app.patch('/api/students/:id', async (request, response) => {
     }
     updates.attendance = Number(attendance);
   }
-  if (grade !== undefined) {
-    if (!Number.isFinite(Number(grade)) || Number(grade) < 0 || Number(grade) > 10) {
-      return response.status(400).json({ error: 'La nota debe estar entre 0 y 10.' });
-    }
-    updates.grade = Number(grade);
+  if (grades !== undefined) {
+    const normalizedGrades = normalizeGrades(grades);
+    if (!normalizedGrades) return response.status(400).json({ error: 'Cada nota necesita una etiqueta y un valor entre 0 y 10.' });
+    updates.grades = normalizedGrades;
   }
   students[index] = { ...students[index], ...updates };
-  students[index].status = students[index].attendance < 85 || students[index].grade < 6 ? 'En riesgo' : 'Activo';
+  students[index].status = calculateStatus(students[index].attendance, students[index].grades || []);
   await saveStudents();
   response.json(students[index]);
 });

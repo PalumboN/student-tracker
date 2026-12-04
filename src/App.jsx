@@ -32,9 +32,10 @@ function App() {
   const [query, setQuery] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ name: '', email: '', course: 'Matemáticas', attendance: '100', grade: '0' });
+  const [form, setForm] = useState({ name: '', email: '', attendance: '100', grades: [] });
 
   useEffect(() => {
+    // Promise -> Programación asyncrónica
     request('/api/students')
       .then(setStudents)
       .catch((cause) => setError(cause.message))
@@ -43,7 +44,7 @@ function App() {
 
   const visibleStudents = useMemo(() => students.filter((student) => {
     const matchesFilter = filter === 'Todos' || student.status === (filter === 'Activos' ? 'Activo' : 'En riesgo');
-    const searchText = `${student.name} ${student.email} ${student.course}`.toLowerCase();
+    const searchText = `${student.name} ${student.email}`.toLowerCase();
     return matchesFilter && searchText.includes(query.toLowerCase());
   }), [students, filter, query]);
 
@@ -51,15 +52,21 @@ function App() {
     ? Math.round(students.reduce((sum, student) => sum + student.attendance, 0) / students.length)
     : 0;
   const atRisk = students.filter((student) => student.status === 'En riesgo').length;
-  const averageGrade = students.length
-    ? (students.reduce((sum, student) => sum + Number(student.grade), 0) / students.length).toFixed(1)
+  const allGrades = students.flatMap((student) => student.grades || []);
+  const averageGrade = allGrades.length
+    ? (allGrades.reduce((sum, item) => sum + Number(item.grade), 0) / allGrades.length).toFixed(1)
     : '0.0';
 
   function openForm(student = null) {
     setEditing(student);
     setForm(student
-      ? { name: student.name, email: student.email, course: student.course, attendance: String(student.attendance), grade: String(student.grade) }
-      : { name: '', email: '', course: 'Matemáticas', attendance: '100', grade: '0' });
+      ? {
+          name: student.name,
+          email: student.email,
+          attendance: String(student.attendance),
+          grades: (student.grades || []).map((item) => ({ label: item.label, grade: String(item.grade) })),
+        }
+      : { name: '', email: '', attendance: '100', grades: [] });
     setShowForm(true);
   }
 
@@ -154,18 +161,32 @@ function App() {
               <div className="roster-tools"><label className="search-box"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar estudiante" aria-label="Buscar estudiante" /></label><button type="button" className="icon-button filter-button" aria-label="Opciones de filtro"><SlidersHorizontal size={17} /></button></div>
             </div>
             <div className="table-wrap"><table>
-              <thead><tr><th>ESTUDIANTE</th><th>ASIGNATURA</th><th>ASISTENCIA</th><th>PROMEDIO</th><th>ESTADO</th><th><span className="sr-only">Acciones</span></th></tr></thead>
+              <thead><tr><th>Estudiante / Legajo</th><th className="center-cell">Presentismo</th><th>Notas</th><th>Condición</th><th className="detail-cell">Detalle</th></tr></thead>
               <tbody>
-                {loading && <tr><td className="table-message" colSpan="6">Cargando estudiantes…</td></tr>}
-                {!loading && visibleStudents.map((student, index) => <tr key={student.id}>
-                  <td><div className="student-cell"><span className={`student-avatar ${avatarColors[index % avatarColors.length]}`}>{initials(student.name)}</span><span className="student-info"><strong>{student.name}</strong><small>{student.email}</small></span></div></td>
-                  <td><span className="course-name">{student.course}</span></td>
-                  <td><div className="attendance-cell"><span className="attendance-track"><span className={student.attendance < 80 ? 'low' : ''} style={{ width: `${student.attendance}%` }} /></span><span>{student.attendance}%</span></div></td>
-                  <td><span className="grade-value">{Number(student.grade).toFixed(1)}</span><span className="grade-denom"> / 10</span></td>
-                  <td><span className={`status-pill ${student.status === 'Activo' ? 'status-active' : 'status-risk'}`}><i />{student.status}</span></td>
-                  <td><div className="row-actions"><button type="button" className="row-action" aria-label={`Acciones para ${student.name}`} title="Acciones del estudiante"><MoreHorizontal size={18} /></button><div className="action-menu"><button type="button" onClick={() => openForm(student)}>Editar</button><button type="button" onClick={() => removeStudent(student)}>Eliminar</button></div></div></td>
+                {loading && <tr><td className="table-message" colSpan="5">Cargando estudiantes…</td></tr>}
+                {!loading && visibleStudents.map((student, index) => <tr
+                  key={student.id}
+                  className="student-row"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Editar datos de ${student.name}`}
+                  onClick={() => openForm(student)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      openForm(student);
+                    }
+                  }}
+                >
+                  <td><div className="student-cell"><span className={`student-avatar ${avatarColors[index % avatarColors.length]}`}>{initials(student.name)}</span><span className="student-info"><strong>{student.name}</strong><small>Leg. {String(student.id).replace(/^s-/, '')}</small></span></div></td>
+                  <td className="center-cell"><span className={`attendance-badge ${student.attendance >= 80 ? 'attendance-good' : student.attendance >= 75 ? 'attendance-watch' : 'attendance-low'}`}>{student.attendance}%</span></td>
+                  <td><div className="grade-list">{(student.grades || []).length
+                    ? (student.grades || []).map((item, gradeIndex) => <span className={`assessment-badge ${Number(item.grade) >= 6 ? 'assessment-approved' : 'assessment-recovery'}`} key={`${item.label}-${gradeIndex}`}><strong>{item.label}</strong>{Number(item.grade).toFixed(item.grade % 1 ? 1 : 0)}</span>)
+                    : <span className="assessment-badge assessment-empty">Sin notas</span>}</div></td>
+                  <td><span className={`condition-pill ${student.status === 'Activo' ? 'condition-active' : 'condition-risk'} ${student.attendance < 75 ? 'condition-free' : ''}`}><i />{student.attendance < 75 ? 'Libre / Desaprobado' : student.status === 'Activo' ? 'Al día' : 'En riesgo'}</span></td>
+                  <td className="detail-cell"><button type="button" className="manage-button" onClick={(event) => { event.stopPropagation(); openForm(student); }}>Gestionar <ArrowUpRight size={13} /></button></td>
                 </tr>)}
-                {!loading && visibleStudents.length === 0 && <tr><td className="table-message" colSpan="6">No hay estudiantes que coincidan con la búsqueda.</td></tr>}
+                {!loading && visibleStudents.length === 0 && <tr><td className="table-message" colSpan="5">No hay estudiantes que coincidan con la búsqueda.</td></tr>}
               </tbody>
             </table></div>
             <div className="table-footer"><span>Mostrando <strong>{visibleStudents.length}</strong> de <strong>{students.length}</strong> estudiantes</span><span className="page-indicator">1</span></div>
@@ -181,7 +202,21 @@ function App() {
         <footer className="page-footer"><span><span className="online-dot" /> Todo al día</span><span>Última actualización hace un momento</span></footer>
       </main>
 
-      {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowForm(false)}><section className="student-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-heading"><div><p className="eyebrow">FICHA DE ESTUDIANTE</p><h2 id="modal-title">{editing ? 'Editar estudiante' : 'Nuevo estudiante'}</h2></div><button type="button" className="icon-button" aria-label="Cerrar" onClick={() => setShowForm(false)}><X size={18} /></button></div><form onSubmit={saveStudent}><label>Nombre completo<input required autoFocus value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Ana García" /></label><label>Correo electrónico<input required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="ana@alumnos.edu" /></label><label>Asignatura<select value={form.course} onChange={(event) => setForm({ ...form, course: event.target.value })}><option>Matemáticas</option><option>Ciencias</option><option>Historia</option><option>Literatura</option></select></label><div className="form-numbers"><label>Asistencia (%)<input required type="number" min="0" max="100" value={form.attendance} onChange={(event) => setForm({ ...form, attendance: event.target.value })} /></label><label>Nota (sobre 10)<input required type="number" min="0" max="10" step="0.1" value={form.grade} onChange={(event) => setForm({ ...form, grade: event.target.value })} /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit" className="primary-button">{editing ? 'Guardar cambios' : 'Añadir estudiante'}</button></div></form></section></div>}
+      {showForm && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowForm(false)}><section className="student-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-heading"><div><p className="eyebrow">FICHA DE ESTUDIANTE</p><h2 id="modal-title">{editing ? 'Editar estudiante' : 'Nuevo estudiante'}</h2></div><button type="button" className="icon-button" aria-label="Cerrar" onClick={() => setShowForm(false)}><X size={18} /></button></div><form onSubmit={saveStudent}>
+        <label>Nombre completo<input required autoFocus value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Ana García" /></label>
+        <label>Correo electrónico<input required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="ana@alumnos.edu" /></label>
+        <label>Presentismo (%)<input required type="number" min="0" max="100" value={form.attendance} onChange={(event) => setForm({ ...form, attendance: event.target.value })} /></label>
+        <div className="grades-editor">
+          <div className="grades-editor-heading"><span>Notas</span><button type="button" onClick={() => setForm((current) => ({ ...current, grades: [...current.grades, { label: '', grade: '' }] }))}><Plus size={14} /> Agregar nota</button></div>
+          {form.grades.map((item, index) => <div className="grade-editor-row" key={index}>
+            <input required aria-label={`Etiqueta de nota ${index + 1}`} value={item.label} onChange={(event) => setForm((current) => ({ ...current, grades: current.grades.map((entry, entryIndex) => entryIndex === index ? { ...entry, label: event.target.value } : entry) }))} placeholder="Ej. TP3 o Recu" />
+            <input required aria-label={`Valor de nota ${index + 1}`} type="number" min="0" max="10" step="0.1" value={item.grade} onChange={(event) => setForm((current) => ({ ...current, grades: current.grades.map((entry, entryIndex) => entryIndex === index ? { ...entry, grade: event.target.value } : entry) }))} placeholder="Nota" />
+            <button type="button" className="remove-grade" aria-label={`Eliminar nota ${index + 1}`} onClick={() => setForm((current) => ({ ...current, grades: current.grades.filter((_, entryIndex) => entryIndex !== index) }))}><X size={15} /></button>
+          </div>)}
+          {form.grades.length === 0 && <p className="grades-empty">Sin notas cargadas.</p>}
+        </div>
+        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit" className="primary-button">{editing ? 'Guardar cambios' : 'Añadir estudiante'}</button></div>
+      </form></section></div>}
     </div>
   );
 }
