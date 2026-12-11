@@ -26,7 +26,8 @@ async function loadStudents() {
   try {
     const stored = JSON.parse(await readFile(dataFile, 'utf8'));
     return stored.map((student) => {
-      const { course, grade, ...rest } = student;
+      const { grade, ...rest } = student;
+      delete rest.course;
       const grades = Array.isArray(student.grades)
         ? student.grades
         : grade !== undefined
