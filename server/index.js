@@ -49,6 +49,22 @@ async function saveStudents() {
 
 app.use(express.json());
 
+app.use('/api', (request, response, next) => {
+  if (request.method !== 'POST' && request.method !== 'PATCH') return next();
+
+  const body = request.body;
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return response.status(400).json({ error: 'El cuerpo de la solicitud debe ser un objeto JSON.' });
+  }
+  return next();
+});
+
+function asyncHandler(handler) {
+  return (request, response, next) => {
+    Promise.resolve(handler(request, response, next)).catch(next);
+  };
+}
+
 function normalizeGrades(grades) {
   if (!Array.isArray(grades)) return null;
   for (const item of grades) {
@@ -73,7 +89,7 @@ app.get('/api/students', (_request, response) => {
   response.json(students);
 });
 
-app.post('/api/students', async (request, response) => {
+app.post('/api/students', asyncHandler(async (request, response) => {
   const { name, email, attendance = 100, grades = [] } = request.body;
   if (![name, email].every((value) => typeof value === 'string' && value.trim())) {
     return response.status(400).json({ error: 'Nombre y correo son obligatorios.' });
@@ -96,9 +112,9 @@ app.post('/api/students', async (request, response) => {
   students = [student, ...students];
   await saveStudents();
   response.status(201).json(student);
-});
+}));
 
-app.patch('/api/students/:id', async (request, response) => {
+app.patch('/api/students/:id', asyncHandler(async (request, response) => {
   const index = students.findIndex((student) => student.id === request.params.id);
   if (index === -1) return response.status(404).json({ error: 'Estudiante no encontrado.' });
 
@@ -127,9 +143,9 @@ app.patch('/api/students/:id', async (request, response) => {
   students[index].status = calculateStatus(students[index].attendance, students[index].grades || []);
   await saveStudents();
   response.json(students[index]);
-});
+}));
 
-app.delete('/api/students/:id', async (request, response) => {
+app.delete('/api/students/:id', asyncHandler(async (request, response) => {
   const remainingStudents = students.filter((student) => student.id !== request.params.id);
   if (remainingStudents.length === students.length) {
     return response.status(404).json({ error: 'Estudiante no encontrado.' });
@@ -138,6 +154,20 @@ app.delete('/api/students/:id', async (request, response) => {
   students = remainingStudents;
   await saveStudents();
   response.status(204).end();
+}));
+
+app.use('/api', (error, request, response, next) => {
+  if (response.headersSent) return next(error);
+
+  if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+    return response.status(400).json({ error: 'El cuerpo de la solicitud contiene JSON mal formado.' });
+  }
+  if (error.type === 'entity.too.large') {
+    return response.status(413).json({ error: 'El cuerpo de la solicitud supera el tamaño permitido.' });
+  }
+
+  console.error('Error al procesar la solicitud API:', error);
+  return response.status(500).json({ error: 'No se pudo completar la solicitud.' });
 });
 
 app.use(express.static(buildDirectory));
