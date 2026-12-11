@@ -4,7 +4,7 @@ import {
   ClipboardList, GraduationCap, LayoutDashboard, MoreHorizontal, Plus,
   Sparkles, Users, X,
 } from 'lucide-react';
-import { createStudent, getStudents, updateStudent } from './api/students.js';
+import { createStudent, deleteStudent, getStudents, updateStudent } from './api/students.js';
 import StudentForm from './components/StudentForm.jsx';
 import StudentRoster from './components/StudentRoster.jsx';
 import { calculateStudentStats, filterStudents } from './utils/studentStats.js';
@@ -16,6 +16,7 @@ function App() {
   const [filter, setFilter] = useState('Todos');
   const [query, setQuery] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [removingStudentId, setRemovingStudentId] = useState(null);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', attendance: '100', grades: [] });
 
@@ -58,6 +59,21 @@ function App() {
       setShowForm(false);
     } catch (cause) {
       setError(cause.message);
+    }
+  }
+
+  async function removeStudent(student) {
+    if (!window.confirm(`¿Eliminar a ${student.name} del seguimiento? Esta acción no se puede deshacer.`)) return;
+
+    setError('');
+    setRemovingStudentId(student.id);
+    try {
+      await deleteStudent(student.id);
+      setStudents((current) => current.filter((entry) => entry.id !== student.id));
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setRemovingStudentId(null);
     }
   }
 
@@ -124,6 +140,8 @@ function App() {
             query={query}
             setQuery={setQuery}
             openForm={openForm}
+            onDelete={removeStudent}
+            removingStudentId={removingStudentId}
           />
 
           <aside className="insights-panel">

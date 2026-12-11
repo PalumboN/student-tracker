@@ -1,4 +1,4 @@
-import { ArrowUpRight, Search, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpRight, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 
 const avatarColors = ['mint', 'peach', 'lilac', 'butter', 'blue', 'pink'];
 const filters = ['Todos', 'Activos', 'En riesgo'];
@@ -7,7 +7,7 @@ function initials(name) {
   return name.split(' ').slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 }
 
-export default function StudentRoster({ students, visibleStudents, loading, filter, setFilter, atRisk, query, setQuery, openForm }) {
+export default function StudentRoster({ students, visibleStudents, loading, filter, setFilter, atRisk, query, setQuery, openForm, onDelete, removingStudentId }) {
   return (
     <div className="roster-panel" id="estudiantes">
       <div className="section-heading">
@@ -28,7 +28,7 @@ export default function StudentRoster({ students, visibleStudents, loading, filt
         </div>
       </div>
       <div className="table-wrap"><table>
-        <thead><tr><th>Estudiante / Legajo</th><th className="center-cell">Presentismo</th><th>Notas</th><th>Condición</th><th className="detail-cell">Detalle</th></tr></thead>
+        <thead><tr><th>Estudiante / Legajo</th><th className="center-cell">Presentismo</th><th>Notas</th><th>Condición</th><th className="detail-cell">Acciones</th></tr></thead>
         <tbody>
           {loading && <tr><td className="table-message" colSpan="5">Cargando estudiantes…</td></tr>}
           {!loading && visibleStudents.map((student, index) => (
@@ -44,7 +44,12 @@ export default function StudentRoster({ students, visibleStudents, loading, filt
                 ? student.grades.map((item, gradeIndex) => <span className={`assessment-badge ${Number(item.grade) >= 6 ? 'assessment-approved' : 'assessment-recovery'}`} key={`${item.label}-${gradeIndex}`}><strong>{item.label}</strong>{Number(item.grade).toFixed(item.grade % 1 ? 1 : 0)}</span>)
                 : <span className="assessment-badge assessment-empty">Sin notas</span>}</div></td>
               <td><span className={`condition-pill ${student.status === 'Activo' ? 'condition-active' : 'condition-risk'} ${student.attendance < 75 ? 'condition-free' : ''}`}><i />{student.attendance < 75 ? 'Libre / Desaprobado' : student.status === 'Activo' ? 'Al día' : 'En riesgo'}</span></td>
-              <td className="detail-cell"><button type="button" className="manage-button" onClick={(event) => { event.stopPropagation(); openForm(student); }}>Gestionar <ArrowUpRight size={13} /></button></td>
+              <td className="detail-cell">
+                <button type="button" className="manage-button" onClick={(event) => { event.stopPropagation(); openForm(student); }}>Gestionar <ArrowUpRight size={13} /></button>
+                <button type="button" className="delete-student-button" aria-label={`Eliminar a ${student.name}`} title="Eliminar estudiante" disabled={removingStudentId === student.id} onClick={(event) => { event.stopPropagation(); onDelete(student); }}>
+                  <Trash2 size={14} />
+                </button>
+              </td>
             </tr>
           ))}
           {!loading && visibleStudents.length === 0 && <tr><td className="table-message" colSpan="5">No hay estudiantes que coincidan con la búsqueda.</td></tr>}
