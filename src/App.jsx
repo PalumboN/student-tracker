@@ -4,27 +4,36 @@ import {
   ClipboardList, GraduationCap, LayoutDashboard, MoreHorizontal, Plus,
   Sparkles, Users, X,
 } from 'lucide-react';
-import { createStudent, deleteStudent, getStudents, updateStudent } from './api/students.js';
+import { createStudent, createTopic, deleteStudent, deleteTopic, getStudents, getTopics, updateStudent } from './api/students.js';
 import StudentForm from './components/StudentForm.jsx';
 import StudentRoster from './components/StudentRoster.jsx';
+import TopicDetail from './components/TopicDetail.jsx';
 import { calculateStudentStats, filterStudents } from './utils/studentStats.js';
 
 function App() {
   const [students, setStudents] = useState([]);
+  const [topics, setTopics] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('Todos');
   const [query, setQuery] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [removingStudentId, setRemovingStudentId] = useState(null);
+  const [topicSelection, setTopicSelection] = useState(null);
+  const [savingTopic, setSavingTopic] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ name: '', email: '', attendance: '100', grades: [] });
+  const [form, setForm] = useState({ name: '', email: '', attendance: '100' });
 
   useEffect(() => {
     // Promise -> Programación asyncrónica
-    getStudents()
-      .then(setStudents)
-      .catch((cause) => setError(cause.message))
+    Promise.allSettled([getStudents(), getTopics()])
+      .then(([studentsResult, topicsResult]) => {
+        if (studentsResult.status === 'fulfilled') setStudents(studentsResult.value);
+        else setError(studentsResult.reason.message);
+
+        if (topicsResult.status === 'fulfilled') setTopics(topicsResult.value);
+        else setError((current) => current || `No se pudieron cargar los temas: ${topicsResult.reason.message}`);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -39,9 +48,8 @@ function App() {
           name: student.name,
           email: student.email,
           attendance: String(student.attendance),
-          grades: (student.grades || []).map((item) => ({ label: item.label, grade: String(item.grade) })),
         }
-      : { name: '', email: '', attendance: '100', grades: [] });
+      : { name: '', email: '', attendance: '100' });
     setShowForm(true);
   }
 
@@ -74,6 +82,51 @@ function App() {
       setError(cause.message);
     } finally {
       setRemovingStudentId(null);
+    }
+  }
+
+  async function addTopic() {
+    const name = window.prompt('Nombre del tema:');
+    if (name === null || !name.trim()) return;
+    setError('');
+    try {
+      const created = await createTopic(name.trim());
+      setTopics((current) => [...current, created]);
+    } catch (cause) {
+      setError(cause.message);
+    }
+  }
+
+  async function removeTopic(topic) {
+    if (!window.confirm(`¿Quitar el tema “${topic.name}” y sus TPs y comentarios de todos los estudiantes?`)) return;
+    setError('');
+    try {
+      await deleteTopic(topic.id);
+      setTopics((current) => current.filter((item) => item.id !== topic.id));
+      setStudents((current) => current.map((student) => {
+        const topicWork = { ...(student.topicWork || {}) };
+        delete topicWork[topic.id];
+        return { ...student, topicWork };
+      }));
+      if (topicSelection?.topic.id === topic.id) setTopicSelection(null);
+    } catch (cause) {
+      setError(cause.message);
+    }
+  }
+
+  async function saveTopicWork(entry) {
+    const { student, topic } = topicSelection;
+    const topicWork = { ...(student.topicWork || {}), [topic.id]: entry };
+    setSavingTopic(true);
+    setError('');
+    try {
+      const updated = await updateStudent(student.id, { topicWork });
+      setStudents((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setTopicSelection(null);
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setSavingTopic(false);
     }
   }
 
@@ -133,6 +186,7 @@ function App() {
           <StudentRoster
             students={students}
             visibleStudents={visibleStudents}
+            topics={topics}
             loading={loading}
             filter={filter}
             setFilter={setFilter}
@@ -142,6 +196,9 @@ function App() {
             openForm={openForm}
             onDelete={removeStudent}
             removingStudentId={removingStudentId}
+            onAddTopic={addTopic}
+            onRemoveTopic={removeTopic}
+            onOpenTopic={(student, topic) => setTopicSelection({ student, topic })}
           />
 
           <aside className="insights-panel">
@@ -155,6 +212,15 @@ function App() {
       </main>
 
       {showForm && <StudentForm editing={editing} form={form} setForm={setForm} onClose={() => setShowForm(false)} onSubmit={saveStudent} />}
+      {topicSelection && <TopicDetail
+        key={`${topicSelection.student.id}-${topicSelection.topic.id}`}
+        student={students.find((item) => item.id === topicSelection.student.id) || topicSelection.student}
+        topic={topicSelection.topic}
+        entry={students.find((item) => item.id === topicSelection.student.id)?.topicWork?.[topicSelection.topic.id]}
+        saving={savingTopic}
+        onClose={() => setTopicSelection(null)}
+        onSave={saveTopicWork}
+      />}
     </div>
   );
 }

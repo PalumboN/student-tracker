@@ -20,3 +20,13 @@ export function filterStudents(students, filter, query) {
     return matchesFilter && searchText.includes(normalizedQuery);
   });
 }
+
+export function getTopicRating(entry) {
+  const assessments = entry?.assessments || [];
+  if (assessments.length === 0) return 'Sin evaluar';
+
+  const average = assessments.reduce((sum, item) => sum + Number(item.grade), 0) / assessments.length;
+  if (average >= 7) return 'Bien';
+  if (average >= 4) return 'Regular';
+  return 'Mal';
+}

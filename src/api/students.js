@@ -27,3 +27,15 @@ export function updateStudent(id, student) {
 export function deleteStudent(id) {
   return request(`/api/students/${id}`, { method: 'DELETE' });
 }
+
+export function getTopics() {
+  return request('/api/topics');
+}
+
+export function createTopic(name) {
+  return request('/api/topics', { method: 'POST', body: JSON.stringify({ name }) });
+}
+
+export function deleteTopic(id) {
+  return request(`/api/topics/${id}`, { method: 'DELETE' });
+}

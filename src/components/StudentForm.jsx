@@ -1,4 +1,4 @@
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 export default function StudentForm({ editing, form, setForm, onClose, onSubmit }) {
   return (
@@ -15,20 +15,7 @@ export default function StudentForm({ editing, form, setForm, onClose, onSubmit 
           <label>Nombre completo<input required autoFocus value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Ana García" /></label>
           <label>Correo electrónico<input required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="ana@alumnos.edu" /></label>
           <label>Presentismo (%)<input required type="number" min="0" max="100" value={form.attendance} onChange={(event) => setForm({ ...form, attendance: event.target.value })} /></label>
-          <div className="grades-editor">
-            <div className="grades-editor-heading">
-              <span>Notas</span>
-              <button type="button" onClick={() => setForm((current) => ({ ...current, grades: [...current.grades, { label: '', grade: '' }] }))}><Plus size={14} /> Agregar nota</button>
-            </div>
-            {form.grades.map((item, index) => (
-              <div className="grade-editor-row" key={index}>
-                <input required aria-label={`Etiqueta de nota ${index + 1}`} value={item.label} onChange={(event) => setForm((current) => ({ ...current, grades: current.grades.map((entry, entryIndex) => entryIndex === index ? { ...entry, label: event.target.value } : entry) }))} placeholder="Ej. TP3 o Recu" />
-                <input required aria-label={`Valor de nota ${index + 1}`} type="number" min="0" max="10" step="0.1" value={item.grade} onChange={(event) => setForm((current) => ({ ...current, grades: current.grades.map((entry, entryIndex) => entryIndex === index ? { ...entry, grade: event.target.value } : entry) }))} placeholder="Nota" />
-                <button type="button" className="remove-grade" aria-label={`Eliminar nota ${index + 1}`} onClick={() => setForm((current) => ({ ...current, grades: current.grades.filter((_, entryIndex) => entryIndex !== index) }))}><X size={15} /></button>
-              </div>
-            ))}
-            {form.grades.length === 0 && <p className="grades-empty">Sin notas cargadas.</p>}
-          </div>
+          <p className="form-help">Los TPs y comentarios se cargan desde cada tema en la tabla.</p>
           <div className="modal-actions">
             <button type="button" className="secondary-button" onClick={onClose}>Cancelar</button>
             <button type="submit" className="primary-button">{editing ? 'Guardar cambios' : 'Añadir estudiante'}</button>
