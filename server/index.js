@@ -1,143 +1,84 @@
 import express from 'express';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getStudentReport } from './agent.js';
+import { createStudentStore, StoreError } from './store.js';
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
+const host = process.env.HOST || '127.0.0.1';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dataDirectory = path.join(root, '..', 'data');
-const dataFile = path.join(dataDirectory, 'students.json');
 const buildDirectory = path.join(root, '..', 'dist');
 
-const initialStudents = [
-  { id: 's-101', name: 'Lucía Fernández', email: 'lucia.fernandez@alumnos.edu', attendance: 96, grades: [{ label: 'TP1', grade: 9 }, { label: 'TP2', grade: 9 }, { label: 'Parcial 1', grade: 9.2 }], status: 'Activo' },
-  { id: 's-102', name: 'Mateo Ruiz', email: 'mateo.ruiz@alumnos.edu', attendance: 72, grades: [{ label: 'TP1', grade: 6.1 }], status: 'En riesgo' },
-  { id: 's-103', name: 'Valentina López', email: 'valentina.lopez@alumnos.edu', attendance: 91, grades: [{ label: 'TP1', grade: 8 }, { label: 'Parcial 1', grade: 8.7 }], status: 'Activo' },
-  { id: 's-104', name: 'Nicolás Torres', email: 'nicolas.torres@alumnos.edu', attendance: 84, grades: [{ label: 'TP1', grade: 7.4 }], status: 'En riesgo' },
-  { id: 's-105', name: 'Camila Sánchez', email: 'camila.sanchez@alumnos.edu', attendance: 98, grades: [{ label: 'TP1', grade: 9.6 }], status: 'Activo' },
-  { id: 's-106', name: 'Santiago Díaz', email: 'santiago.diaz@alumnos.edu', attendance: 89, grades: [{ label: 'TP1', grade: 8.1 }], status: 'Activo' },
-  { id: 's-107', name: 'Martina Castro', email: 'martina.castro@alumnos.edu', attendance: 67, grades: [{ label: 'Parcial 1', grade: 5.8 }], status: 'En riesgo' },
-  { id: 's-108', name: 'Thiago Romero', email: 'thiago.romero@alumnos.edu', attendance: 93, grades: [{ label: 'TP1', grade: 8.9 }], status: 'Activo' },
-];
-
-async function loadStudents() {
-  await mkdir(dataDirectory, { recursive: true });
-  try {
-    const stored = JSON.parse(await readFile(dataFile, 'utf8'));
-    return stored.map((student) => {
-      const { course, grade, ...rest } = student;
-      const grades = Array.isArray(student.grades)
-        ? student.grades
-        : grade !== undefined
-          ? [{ label: 'Nota', grade: Number(grade) }]
-          : [];
-      return { ...rest, grades, status: calculateStatus(rest.attendance, grades) };
-    });
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    await writeFile(dataFile, `${JSON.stringify(initialStudents, null, 2)}\n`);
-    return initialStudents;
-  }
-}
-
-let students = await loadStudents();
-
-async function saveStudents() {
-  await writeFile(dataFile, `${JSON.stringify(students, null, 2)}\n`);
-}
+const store = await createStudentStore(dataDirectory);
 
 app.use(express.json());
 
-function normalizeGrades(grades) {
-  if (!Array.isArray(grades)) return null;
-  for (const item of grades) {
-    if (!item || typeof item.label !== 'string' || !item.label.trim()
-      || !Number.isFinite(Number(item.grade))
-      || Number(item.grade) < 0
-      || Number(item.grade) > 10) {
-      return null;
-    }
+function handleError(response, error) {
+  if (error instanceof StoreError) {
+    return response.status(error.status).json({ error: error.message, code: error.code });
   }
-  return grades.map((item) => ({ label: item.label.trim(), grade: Number(item.grade) }));
-}
-
-function calculateStatus(attendance, grades) {
-  const average = grades.length
-    ? grades.reduce((sum, item) => sum + item.grade, 0) / grades.length
-    : 0;
-  return attendance < 85 || (grades.length > 0 && average < 6) ? 'En riesgo' : 'Activo';
+  console.error('[api]', error);
+  return response.status(500).json({
+    error: 'Ocurrió un error inesperado. Intentá nuevamente.',
+    code: 'INTERNAL_ERROR',
+  });
 }
 
 app.get('/api/students', (_request, response) => {
-  response.json(students);
+  response.json(store.list());
 });
 
 app.post('/api/students', async (request, response) => {
-  const { name, email, attendance = 100, grades = [] } = request.body;
-  if (![name, email].every((value) => typeof value === 'string' && value.trim())) {
-    return response.status(400).json({ error: 'Nombre y correo son obligatorios.' });
+  try {
+    response.status(201).json(await store.create(request.body));
+  } catch (error) {
+    handleError(response, error);
   }
-  if (!Number.isFinite(Number(attendance)) || Number(attendance) < 0 || Number(attendance) > 100) {
-    return response.status(400).json({ error: 'La asistencia debe estar entre 0 y 100.' });
-  }
-  const normalizedGrades = normalizeGrades(grades);
-  if (!normalizedGrades) return response.status(400).json({ error: 'Cada nota necesita una etiqueta y un valor entre 0 y 10.' });
-
-  const attendanceValue = Number(attendance);
-  const student = {
-    id: `s-${Date.now()}`,
-    name: name.trim(),
-    email: email.trim(),
-    attendance: attendanceValue,
-    grades: normalizedGrades,
-    status: calculateStatus(attendanceValue, normalizedGrades),
-  };
-  students = [student, ...students];
-  await saveStudents();
-  response.status(201).json(student);
 });
 
 app.patch('/api/students/:id', async (request, response) => {
-  const index = students.findIndex((student) => student.id === request.params.id);
-  if (index === -1) return response.status(404).json({ error: 'Estudiante no encontrado.' });
-
-  const { name, email, attendance, grades } = request.body;
-  const updates = {};
-  for (const [field, value] of Object.entries({ name, email })) {
-    if (value !== undefined) {
-      if (typeof value !== 'string' || !value.trim()) {
-        return response.status(400).json({ error: 'Nombre y correo no pueden estar vacíos.' });
-      }
-      updates[field] = value.trim();
-    }
+  try {
+    response.json(await store.update(request.params.id, request.body));
+  } catch (error) {
+    handleError(response, error);
   }
-  if (attendance !== undefined) {
-    if (!Number.isFinite(Number(attendance)) || Number(attendance) < 0 || Number(attendance) > 100) {
-      return response.status(400).json({ error: 'La asistencia debe estar entre 0 y 100.' });
-    }
-    updates.attendance = Number(attendance);
-  }
-  if (grades !== undefined) {
-    const normalizedGrades = normalizeGrades(grades);
-    if (!normalizedGrades) return response.status(400).json({ error: 'Cada nota necesita una etiqueta y un valor entre 0 y 10.' });
-    updates.grades = normalizedGrades;
-  }
-  students[index] = { ...students[index], ...updates };
-  students[index].status = calculateStatus(students[index].attendance, students[index].grades || []);
-  await saveStudents();
-  response.json(students[index]);
 });
 
 app.delete('/api/students/:id', async (request, response) => {
-  const remainingStudents = students.filter((student) => student.id !== request.params.id);
-  if (remainingStudents.length === students.length) {
-    return response.status(404).json({ error: 'Estudiante no encontrado.' });
+  try {
+    await store.remove(request.params.id);
+    response.status(204).end();
+  } catch (error) {
+    handleError(response, error);
+  }
+});
+
+app.get('/api/students/:id/report', async (request, response) => {
+  const student = store.list().find((entry) => entry.id === request.params.id);
+  if (!student) {
+    return response.status(404).json({ error: 'Estudiante no encontrado.', code: 'NOT_FOUND' });
   }
 
-  students = remainingStudents;
-  await saveStudents();
-  response.status(204).end();
+  try {
+    return response.json(await getStudentReport(student));
+  } catch (error) {
+    return response.status(error.status || 500).json({
+      error: error.message || 'No se pudo generar el reporte del agente.',
+      code: error.code || 'AGENT_ERROR',
+    });
+  }
+});
+
+app.use((error, _request, response, next) => {
+  if (error?.type === 'entity.parse.failed') {
+    return response.status(400).json({
+      error: 'El cuerpo de la solicitud no es JSON válido.',
+      code: 'INVALID_JSON',
+    });
+  }
+  return next(error);
 });
 
 app.use(express.static(buildDirectory));
@@ -145,6 +86,6 @@ app.get('*', (_request, response) => {
   response.sendFile(path.join(buildDirectory, 'index.html'));
 });
 
-app.listen(port, () => {
-  console.log(`API lista en http://localhost:${port}`);
+app.listen(port, host, () => {
+  console.log(`API lista en http://${host}:${port}`);
 });

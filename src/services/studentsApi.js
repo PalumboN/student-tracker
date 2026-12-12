@@ -6,13 +6,19 @@
 
   if (!response.ok) {
     let message = 'No se pudo completar la solicitud.';
+    let code;
     try {
       const result = await response.json();
       if (result?.error) message = result.error;
+      code = result?.code;
     } catch {
-      // ignore JSON parse errors and keep default message
+      // La respuesta no era JSON: se mantiene el mensaje por defecto.
     }
-    throw new Error(message);
+
+    const error = new Error(message);
+    error.status = response.status;
+    error.code = code;
+    throw error;
   }
 
   return response.status === 204 ? null : response.json();
@@ -30,12 +36,12 @@ export function createStudent(payload) {
 }
 
 export function updateStudent(id, payload) {
-  return request(`/api/students/${id}`, {
+  return request(`/api/students/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
   });
 }
 
 export function deleteStudent(id) {
-  return request(`/api/students/${id}`, { method: 'DELETE' });
+  return request(`/api/students/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

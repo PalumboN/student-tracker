@@ -1,4 +1,9 @@
 node_modules/
 dist/
 data/students.json
+data/*.corrupt-*.json
+.env
+.env.*
+client_secret*.json
+token.json
 .DS_Store
